@@ -62,6 +62,9 @@ function App() {
   const [documents, setDocuments] = useState<StoredDocument[]>([]);
   const [search, setSearch] = useState("");
   const [prompt, setPrompt] = useState("");
+  // Document sorting and filtering
+  const [sortBy, setSortBy] = useState("newest");
+  const [fileFilter, setFileFilter] = useState("all");
 
   // Upload states
   const [isDragging, setIsDragging] = useState(false);
@@ -175,13 +178,60 @@ function App() {
   }
 
   // Search
-  const filteredDocuments = useMemo(
-    () =>
-      documents.filter((document) =>
-        document.name.toLowerCase().includes(search.toLowerCase())
-      ),
-    [documents, search]
+  const filteredDocuments = useMemo(() => {
+  let result = [...documents];
+
+  // Search documents by name
+  result = result.filter((doc) =>
+    doc.name.toLowerCase().includes(search.toLowerCase())
   );
+
+  // Filter by file format
+  if (fileFilter !== "all") {
+    if (fileFilter === "images") {
+      result = result.filter((doc) =>
+        ["JPG", "JPEG", "PNG"].includes(doc.type)
+      );
+    } else {
+      result = result.filter(
+        (doc) => doc.type.toLowerCase() === fileFilter
+      );
+    }
+  }
+
+  // Show favourites only
+  if (activeNav === "Favourites") {
+    result = result.filter((doc) => doc.isFavorite);
+  }
+
+  // Sorting
+  result.sort((a, b) => {
+    switch (sortBy) {
+      case "oldest":
+        return new Date(a.date).getTime() -
+          new Date(b.date).getTime();
+
+      case "name-asc":
+        return a.name.localeCompare(b.name);
+
+      case "name-desc":
+        return b.name.localeCompare(a.name);
+
+      case "size-largest":
+        return parseFloat(b.size) - parseFloat(a.size);
+
+      case "size-smallest":
+        return parseFloat(a.size) - parseFloat(b.size);
+
+      case "newest":
+      default:
+        return new Date(b.date).getTime() -
+          new Date(a.date).getTime();
+    }
+  });
+
+  return result;
+}, [documents, search, fileFilter, sortBy, activeNav]);
   // Rename a document
 async function handleRename(id: string, currentName: string) {
   const newName = window.prompt(
@@ -474,6 +524,44 @@ async function handleFavorite(
             </span>
 
           </div>
+          {/* Document Filter and Sort Controls */}
+<div className="document-toolbar">
+
+  <div className="toolbar-control">
+    <label htmlFor="fileFilter">Filter by type</label>
+
+    <select
+      id="fileFilter"
+      value={fileFilter}
+      onChange={(e) => setFileFilter(e.target.value)}
+    >
+      <option value="all">All Files</option>
+      <option value="pdf">PDF</option>
+      <option value="docx">DOCX</option>
+      <option value="txt">TXT</option>
+      <option value="images">Images</option>
+      <option value="zip">ZIP</option>
+    </select>
+  </div>
+
+  <div className="toolbar-control">
+    <label htmlFor="sortBy">Sort by</label>
+
+    <select
+      id="sortBy"
+      value={sortBy}
+      onChange={(e) => setSortBy(e.target.value)}
+    >
+      <option value="newest">Newest First</option>
+      <option value="oldest">Oldest First</option>
+      <option value="name-asc">Name: A to Z</option>
+      <option value="name-desc">Name: Z to A</option>
+      <option value="size-largest">Largest First</option>
+      <option value="size-smallest">Smallest First</option>
+    </select>
+  </div>
+
+</div>
 
           {/* DOCUMENT GRID */}
           <div className="document-grid">

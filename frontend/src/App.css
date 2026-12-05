@@ -654,3 +654,56 @@
   background: #fff0f0;
   color: #dc4545;
 }
+/* Document toolbar */
+.document-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.toolbar-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-control label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #666b7a;
+}
+
+.toolbar-control select {
+  padding: 10px 14px;
+  border: 1px solid #e1e3ec;
+  border-radius: 9px;
+  background: white;
+  color: #343747;
+  font-size: 13px;
+  cursor: pointer;
+  outline: none;
+}
+
+.toolbar-control select:focus {
+  border-color: #7567e8;
+  box-shadow: 0 0 0 3px rgba(117, 103, 232, 0.12);
+}
+
+@media (max-width: 600px) {
+  .document-toolbar {
+    justify-content: flex-start;
+  }
+
+  .toolbar-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .toolbar-control select {
+    flex: 1;
+    max-width: 65%;
+  }
+}
