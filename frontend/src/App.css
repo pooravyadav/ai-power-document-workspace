@@ -707,3 +707,254 @@
     max-width: 65%;
   }
 }
+/* Grid and List View */
+.view-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid #e2e3ed;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.view-button {
+  width: 36px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #85899a;
+  cursor: pointer;
+}
+
+.view-button:hover,
+.view-button.active {
+  background: #f0efff;
+  color: #6256e9;
+}
+
+/* List View Layout */
+.documents-list-view {
+  grid-template-columns: 1fr !important;
+}
+
+.documents-list-view .document-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .documents-list-view .document-card {
+    flex-wrap: wrap;
+  }
+}
+/* Open document button */
+.open-document-button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: #6256e9;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.open-document-button:hover {
+  color: #4335c5;
+}
+
+/* Reader overlay */
+.reader-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(25, 27, 40, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* Reader modal */
+.reader-modal {
+  width: 100%;
+  max-width: 1000px;
+  height: 85vh;
+  max-height: 800px;
+  background: #ffffff;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+/* Reader header */
+.reader-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 22px;
+  border-bottom: 1px solid #e9e9f0;
+}
+
+.reader-document-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: #6256e9;
+}
+
+.reader-document-info h2 {
+  margin: 0;
+  color: #252638;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.reader-document-info p {
+  margin: 5px 0 0;
+  color: #85899a;
+  font-size: 12px;
+}
+
+.reader-close-button {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 9px;
+  background: #f3f3f8;
+  color: #55586a;
+  cursor: pointer;
+}
+
+.reader-close-button:hover {
+  background: #e9e7ff;
+  color: #6256e9;
+}
+
+/* Reader body */
+.reader-content {
+  flex: 1;
+  overflow: auto;
+  background: #f5f6fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+}
+
+.reader-placeholder {
+  text-align: center;
+  max-width: 420px;
+  color: #777b8d;
+}
+
+.reader-placeholder svg {
+  color: #7567e8;
+}
+
+.reader-placeholder h3 {
+  color: #303246;
+  margin: 15px 0 8px;
+}
+
+.reader-placeholder p {
+  font-size: 14px;
+}
+
+.reader-placeholder span {
+  display: block;
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .reader-overlay {
+    padding: 8px;
+  }
+
+  .reader-modal {
+    height: 90vh;
+  }
+
+  .reader-header {
+    padding: 14px;
+  }
+
+  .reader-content {
+    padding: 15px;
+  }
+}
+/* PDF Preview */
+.pdf-preview {
+  width: 100%;
+  height: 100%;
+  min-height: 500px;
+  border: none;
+  background: #ffffff;
+  border-radius: 8px;
+}
+
+.reader-content:has(.pdf-preview) {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+}
+
+.reader-loading {
+  text-align: center;
+  color: #777b8d;
+  padding: 30px;
+}
+/* DOCX and TXT Reader */
+
+.text-reader {
+  width: 100%;
+  height: 100%;
+  min-height: 500px;
+  padding: 28px;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 8px;
+}
+
+.document-text {
+  width: 100%;
+  margin: 0;
+  color: #303447;
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reader-loading {
+  padding: 30px;
+  text-align: center;
+  color: #777b8d;
+}
+
+.reader-error {
+  padding: 20px;
+  color: #d14343;
+  text-align: center;
+}
+
+.reader-empty {
+  padding: 30px;
+  color: #777b8d;
+  text-align: center;
+}

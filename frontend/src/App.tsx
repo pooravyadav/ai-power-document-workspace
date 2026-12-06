@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import mammoth from "mammoth";
 
 import type { FormEvent } from "react";
 
@@ -13,6 +14,7 @@ import {
   FolderOpen,
   Clock3,
   Star,
+  X,
   Settings,
   Plus,
   Search,
@@ -26,6 +28,8 @@ import {
   LogOut,
   Trash2,
   Pencil,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 
 import Login from "./Login";
@@ -61,10 +65,20 @@ function App() {
   const [activeNav, setActiveNav] = useState("Home");
   const [documents, setDocuments] = useState<StoredDocument[]>([]);
   const [search, setSearch] = useState("");
+  // Document Reader
+  const [selectedDocument, setSelectedDocument] =
+  useState<StoredDocument | null>(null);
+  // DOCX and TXT reader states
+ const [readerText, setReaderText] = useState("");
+ const [readerError, setReaderError] = useState<string | null>(null);
+ const [isReaderLoading, setIsReaderLoading] = useState(false);
+  // PDF preview URL
+  const [readerUrl, setReaderUrl] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
   // Document sorting and filtering
   const [sortBy, setSortBy] = useState("newest");
   const [fileFilter, setFileFilter] = useState("all");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // Upload states
   const [isDragging, setIsDragging] = useState(false);
@@ -82,6 +96,102 @@ function App() {
         setUploadMessage("Could not load browser documents.");
       });
   }, []);
+    // Create and clean up PDF preview URL
+  useEffect(() => {
+    if (
+      !selectedDocument ||
+      selectedDocument.type.toUpperCase() !== "PDF"
+    ) {
+      setReaderUrl(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(selectedDocument.file);
+
+    setReaderUrl(url);
+
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [selectedDocument]);
+
+// Read DOCX and TXT documents
+useEffect(() => {
+  if (!selectedDocument) {
+    setReaderText("");
+    setReaderError(null);
+    setIsReaderLoading(false);
+    return;
+  }
+
+  // Keep a safe reference to the selected document
+  const documentToRead = selectedDocument;
+
+  const fileType = documentToRead.type
+    .toUpperCase()
+    .replace(".", "");
+
+  // Only process DOCX and TXT files here
+  if (fileType !== "DOCX" && fileType !== "TXT") {
+    setReaderText("");
+    setReaderError(null);
+    setIsReaderLoading(false);
+    return;
+  }
+
+  let isActive = true;
+
+  async function readDocument() {
+    try {
+      setIsReaderLoading(true);
+      setReaderError(null);
+      setReaderText("");
+
+      let extractedText = "";
+
+      // Read TXT file
+      if (fileType === "TXT") {
+        extractedText = await documentToRead.file.text();
+      }
+
+      // Read DOCX file
+      if (fileType === "DOCX") {
+        const arrayBuffer =
+          await documentToRead.file.arrayBuffer();
+
+        const result = await mammoth.extractRawText({
+          arrayBuffer: arrayBuffer,
+        });
+
+        extractedText = result.value;
+      }
+
+      // Display extracted text
+      if (isActive) {
+        setReaderText(extractedText);
+      }
+    } catch (error) {
+      console.error("Document reading failed:", error);
+
+      if (isActive) {
+        setReaderError(
+          "Could not read this document. Please check that the file is valid."
+        );
+      }
+    } finally {
+      if (isActive) {
+        setIsReaderLoading(false);
+      }
+    }
+  }
+
+  readDocument();
+
+  // Prevent outdated reading operations from updating the reader
+  return () => {
+    isActive = false;
+  };
+}, [selectedDocument]);
 
   // Login
   function handleLogin(name: string) {
@@ -176,6 +286,10 @@ function App() {
       setUploadMessage("Could not delete document.");
     }
   }
+  // Open document in reader
+function handleOpenDocument(doc: StoredDocument) {
+  setSelectedDocument(doc);
+}
 
   // Search
   const filteredDocuments = useMemo(() => {
@@ -562,9 +676,38 @@ async function handleFavorite(
   </div>
 
 </div>
+<div className="view-toggle">
+  <button
+    type="button"
+    className={`view-button ${
+      viewMode === "grid" ? "active" : ""
+    }`}
+    onClick={() => setViewMode("grid")}
+    title="Grid view"
+    aria-label="Grid view"
+  >
+    <LayoutGrid size={18} />
+  </button>
+
+  <button
+    type="button"
+    className={`view-button ${
+      viewMode === "list" ? "active" : ""
+    }`}
+    onClick={() => setViewMode("list")}
+    title="List view"
+    aria-label="List view"
+  >
+    <List size={18} />
+  </button>
+</div>
 
           {/* DOCUMENT GRID */}
-          <div className="document-grid">
+          <div
+  className={`document-grid ${
+    viewMode === "list" ? "documents-list-view" : ""
+  }`}
+>
 
             {filteredDocuments.map((doc) => (
 
@@ -637,9 +780,17 @@ async function handleFavorite(
                 </p>
 
                 <div className="document-card-footer">
-                  <span>{doc.date}</span>
-                  <ArrowUpRight size={16} />
-                </div>
+  <span>{doc.date}</span>
+
+  <button
+    className="open-document-button"
+    onClick={() => handleOpenDocument(doc)}
+    title="Open document"
+  >
+    Open
+    <ArrowUpRight size={16} />
+  </button>
+</div>
 
               </article>
 
@@ -721,6 +872,96 @@ async function handleFavorite(
           </footer>
 
         </section>
+        {/* DOCUMENT READER MODAL */}
+{selectedDocument && (
+  <div
+    className="reader-overlay"
+    onClick={() => setSelectedDocument(null)}
+  >
+    <div
+      className="reader-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reader-title"
+      onClick={(event) => event.stopPropagation()}
+    >
+      {/* Reader Header */}
+      <div className="reader-header">
+        <div className="reader-document-info">
+          <FileText size={22} />
+
+          <div>
+            <h2 id="reader-title">
+              {selectedDocument.name}
+            </h2>
+
+            <p>
+              {selectedDocument.type} · {selectedDocument.size}
+            </p>
+          </div>
+        </div>
+
+        <button
+          className="reader-close-button"
+          onClick={() => setSelectedDocument(null)}
+          aria-label="Close document reader"
+          title="Close"
+        >
+          <X size={21} />
+        </button>
+      </div>
+
+      {/* Reader Content */}
+      <div className="reader-content">
+  {selectedDocument.type.toUpperCase() === "PDF" ? (
+    readerUrl ? (
+      <iframe
+        className="pdf-preview"
+        src={readerUrl}
+        title={`Preview of ${selectedDocument.name}`}
+      />
+    ) : (
+      <p className="reader-loading">
+        Loading PDF preview...
+      </p>
+    )
+  ) : ["DOCX", "TXT"].includes(
+      selectedDocument.type.toUpperCase().replace(".", "")
+    ) ? (
+      <div className="text-reader">
+        {isReaderLoading ? (
+          <p className="reader-loading">
+            Reading document...
+          </p>
+        ) : readerError ? (
+          <p className="reader-error">
+            {readerError}
+          </p>
+        ) : readerText.trim() ? (
+          <pre className="document-text">
+            {readerText}
+          </pre>
+        ) : (
+          <p className="reader-empty">
+            This document does not contain readable text.
+          </p>
+        )}
+      </div>
+    ) : (
+      <div className="reader-placeholder">
+        <FileText size={48} />
+        <h3>Document Reader</h3>
+        <p>{selectedDocument.name} opened successfully.</p>
+        <span>
+          Preview support for this format will be added
+          in the next development steps.
+        </span>
+      </div>
+    )}
+</div>
+    </div>
+  </div>
+)}
 
         {/* HIDDEN FILE INPUT */}
         <input
