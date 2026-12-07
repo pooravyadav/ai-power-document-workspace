@@ -69,6 +69,9 @@ function App() {
   // Document Reader
   const [selectedDocument, setSelectedDocument] =
   useState<StoredDocument | null>(null);
+  // Document Editor
+  const [, setEditingDocument] =
+  useState<StoredDocument | null>(null);
   // DOCX and TXT reader states
  const [readerText, setReaderText] = useState("");
  const [readerError, setReaderError] = useState<string | null>(null);
@@ -321,6 +324,10 @@ useEffect(() => {
   // Open document in reader
 function handleOpenDocument(doc: StoredDocument) {
   setSelectedDocument(doc);
+}
+// Open document in editor
+function handleEditDocument(doc: StoredDocument) {
+  setEditingDocument(doc);
 }
 
 // Download the original document
@@ -842,8 +849,18 @@ async function handleFavorite(
                 </p>
 
                 <div className="document-card-footer">
-  <span>{doc.date}</span>
+                 <span>{doc.date}</span>
+ {/* EDIT BUTTON */}
+  <button
+    className="edit-document-button"
+    onClick={() => handleEditDocument(doc)}
+    title="Edit document"
+  >
+    <Pencil size={15} />
+    Edit
+  </button>
 
+  {/* OPEN BUTTON */}
   <button
     className="open-document-button"
     onClick={() => handleOpenDocument(doc)}
@@ -852,7 +869,9 @@ async function handleFavorite(
     Open
     <ArrowUpRight size={16} />
   </button>
+
 </div>
+
 
               </article>
 
