@@ -15,6 +15,7 @@ import {
   Clock3,
   Star,
   X,
+  Download,
   Settings,
   Plus,
   Search,
@@ -75,6 +76,9 @@ function App() {
   // PDF preview URL
   const [readerUrl, setReaderUrl] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
+  // Image preview URL
+  const [imagePreviewUrl, setImagePreviewUrl] =
+  useState<string | null>(null);
   // Document sorting and filtering
   const [sortBy, setSortBy] = useState("newest");
   const [fileFilter, setFileFilter] = useState("all");
@@ -114,6 +118,34 @@ function App() {
       URL.revokeObjectURL(url);
     };
   }, [selectedDocument]);
+
+// Create and clean up image preview URL
+useEffect(() => {
+  if (!selectedDocument) {
+    setImagePreviewUrl(null);
+    return;
+  }
+
+  const fileType = selectedDocument.type
+    .toUpperCase()
+    .replace(".", "");
+
+  const supportedImageTypes = ["JPG", "JPEG", "PNG"];
+
+  if (!supportedImageTypes.includes(fileType)) {
+    setImagePreviewUrl(null);
+    return;
+  }
+
+  const imageUrl = URL.createObjectURL(selectedDocument.file);
+
+  setImagePreviewUrl(imageUrl);
+
+  return () => {
+    URL.revokeObjectURL(imageUrl);
+  };
+}, [selectedDocument]);
+
 
 // Read DOCX and TXT documents
 useEffect(() => {
@@ -289,6 +321,36 @@ useEffect(() => {
   // Open document in reader
 function handleOpenDocument(doc: StoredDocument) {
   setSelectedDocument(doc);
+}
+
+// Download the original document
+function handleDownloadDocument(doc: StoredDocument) {
+  try {
+    const downloadUrl = URL.createObjectURL(doc.file);
+
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = doc.name || doc.file.name;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // Release the temporary download URL
+    window.setTimeout(() => {
+      URL.revokeObjectURL(downloadUrl);
+    }, 1000);
+  } catch (error) {
+    console.error("Document download failed:", error);
+    setUploadMessage("Could not download this document.");
+  }
+}
+// Close document reader
+function handleCloseReader() {
+  setSelectedDocument(null);
+  setReaderText("");
+  setReaderError(null);
+  setIsReaderLoading(false);
 }
 
   // Search
@@ -874,10 +936,10 @@ async function handleFavorite(
         </section>
         {/* DOCUMENT READER MODAL */}
 {selectedDocument && (
-  <div
-    className="reader-overlay"
-    onClick={() => setSelectedDocument(null)}
-  >
+      <div
+       className="reader-overlay"
+       onClick={handleCloseReader}
+    >
     <div
       className="reader-modal"
       role="dialog"
@@ -901,19 +963,35 @@ async function handleFavorite(
           </div>
         </div>
 
-        <button
-          className="reader-close-button"
-          onClick={() => setSelectedDocument(null)}
-          aria-label="Close document reader"
-          title="Close"
-        >
-          <X size={21} />
-        </button>
-      </div>
+      {/* DOWNLOAD BUTTON */}
+             <button
+               className="reader-download-button"
+                onClick={() => handleDownloadDocument(selectedDocument)}
+                title="Download original document"
+                    >
+                <Download size={17} />
+                <span>Download</span>
+                </button>
+
+                 {/* CLOSE BUTTON */}
+                <button
+                 className="reader-close-button"
+                 onClick={handleCloseReader}
+                 aria-label="Close document reader"
+                title="Close"
+                >
+                <X size={21} />
+                </button>
+
+            </div>
+
 
       {/* Reader Content */}
-      <div className="reader-content">
-  {selectedDocument.type.toUpperCase() === "PDF" ? (
+      
+<div className="reader-content">
+
+  {/* PDF PREVIEW */}
+  {selectedDocument.type.toUpperCase().replace(".", "") === "PDF" ? (
     readerUrl ? (
       <iframe
         className="pdf-preview"
@@ -925,40 +1003,64 @@ async function handleFavorite(
         Loading PDF preview...
       </p>
     )
-  ) : ["DOCX", "TXT"].includes(
-      selectedDocument.type.toUpperCase().replace(".", "")
-    ) ? (
-      <div className="text-reader">
-        {isReaderLoading ? (
-          <p className="reader-loading">
-            Reading document...
-          </p>
-        ) : readerError ? (
-          <p className="reader-error">
-            {readerError}
-          </p>
-        ) : readerText.trim() ? (
-          <pre className="document-text">
-            {readerText}
-          </pre>
-        ) : (
-          <p className="reader-empty">
-            This document does not contain readable text.
-          </p>
-        )}
+  ) : null}
+
+  {/* IMAGE PREVIEW */}
+  {["JPG", "JPEG", "PNG"].includes(
+    selectedDocument.type.toUpperCase().replace(".", "")
+  ) ? (
+    imagePreviewUrl ? (
+      <div className="image-preview-container">
+        <img
+          src={imagePreviewUrl}
+          alt={selectedDocument.name}
+          className="document-image-preview"
+        />
       </div>
     ) : (
-      <div className="reader-placeholder">
-        <FileText size={48} />
-        <h3>Document Reader</h3>
-        <p>{selectedDocument.name} opened successfully.</p>
-        <span>
-          Preview support for this format will be added
-          in the next development steps.
-        </span>
-      </div>
-    )}
+      <p className="reader-loading">
+        Loading image preview...
+      </p>
+    )
+  ) : null}
+
+  {/* DOCX AND TXT READER */}
+  {["DOCX", "TXT"].includes(
+    selectedDocument.type.toUpperCase().replace(".", "")
+  ) ? (
+    <div className="text-preview-container">
+
+      {isReaderLoading ? (
+        <p className="reader-loading">
+          Reading document...
+        </p>
+      ) : readerError ? (
+        <p className="reader-error">
+          {readerError}
+        </p>
+      ) : (
+        <pre className="document-text-preview">
+          {readerText || "This document does not contain readable text."}
+        </pre>
+      )}
+
+    </div>
+  ) : null}
+
+  {/* UNSUPPORTED FILE FORMAT */}
+  {!["PDF", "DOCX", "TXT", "JPG", "JPEG", "PNG"].includes(
+    selectedDocument.type.toUpperCase().replace(".", "")
+  ) ? (
+    <div className="reader-placeholder">
+      <FileText size={48} />
+      <h3>Preview Not Available</h3>
+      <p>
+        Preview is not currently supported for this file format.
+      </p>
+    </div>
+  ) : null}
 </div>
+
     </div>
   </div>
 )}
