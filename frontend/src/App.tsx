@@ -70,8 +70,12 @@ function App() {
   const [selectedDocument, setSelectedDocument] =
   useState<StoredDocument | null>(null);
   // Document Editor
-  const [, setEditingDocument] =
+  const [editingDocument, setEditingDocument] =
   useState<StoredDocument | null>(null);
+  // Document Editor Content
+  const [editorContent, setEditorContent] = useState("");
+  const [isEditorLoading, setIsEditorLoading] = useState(false);
+  const [editorError, setEditorError] = useState<string | null>(null);
   // DOCX and TXT reader states
  const [readerText, setReaderText] = useState("");
  const [readerError, setReaderError] = useState<string | null>(null);
@@ -228,6 +232,82 @@ useEffect(() => {
   };
 }, [selectedDocument]);
 
+// Load DOCX and TXT content into the editor
+useEffect(() => {
+  if (!editingDocument) {
+    setEditorContent("");
+    setEditorError(null);
+    setIsEditorLoading(false);
+    return;
+  }
+
+  const documentToEdit = editingDocument;
+
+  const fileType = documentToEdit.type
+    .toUpperCase()
+    .replace(".", "");
+
+  if (fileType !== "DOCX" && fileType !== "TXT") {
+    setEditorContent("");
+    setEditorError(
+      "Editing is currently supported only for DOCX and TXT documents."
+    );
+    setIsEditorLoading(false);
+    return;
+  }
+
+  let isActive = true;
+
+  async function loadEditorContent() {
+    try {
+      setIsEditorLoading(true);
+      setEditorError(null);
+      setEditorContent("");
+
+      let extractedText = "";
+
+      // Read TXT file
+      if (fileType === "TXT") {
+        extractedText = await documentToEdit.file.text();
+      }
+
+      // Extract DOCX text using Mammoth
+      if (fileType === "DOCX") {
+        const arrayBuffer =
+          await documentToEdit.file.arrayBuffer();
+
+        const result = await mammoth.extractRawText({
+          arrayBuffer,
+        });
+
+        extractedText = result.value;
+      }
+
+      if (isActive) {
+        setEditorContent(extractedText);
+      }
+    } catch (error) {
+      console.error("Editor document loading failed:", error);
+
+      if (isActive) {
+        setEditorError(
+          "Could not load this document. Please check whether the file is valid."
+        );
+      }
+    } finally {
+      if (isActive) {
+        setIsEditorLoading(false);
+      }
+    }
+  }
+
+  loadEditorContent();
+
+  return () => {
+    isActive = false;
+  };
+}, [editingDocument]);
+
   // Login
   function handleLogin(name: string) {
     localStorage.setItem("documind-user", name);
@@ -328,6 +408,10 @@ function handleOpenDocument(doc: StoredDocument) {
 // Open document in editor
 function handleEditDocument(doc: StoredDocument) {
   setEditingDocument(doc);
+}
+// Close document editor
+function handleCloseEditor() {
+  setEditingDocument(null);
 }
 
 // Download the original document
@@ -1083,6 +1167,118 @@ async function handleFavorite(
     </div>
   </div>
 )}
+
+{/* DOCUMENT EDITOR MODAL */}
+{editingDocument && (
+  <div
+    className="editor-overlay"
+    onClick={handleCloseEditor}
+  >
+    <div
+      className="editor-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editor-title"
+      onClick={(event) => event.stopPropagation()}
+    >
+      {/* EDITOR HEADER */}
+      <div className="editor-header">
+
+        <div className="editor-document-info">
+          <Pencil size={22} />
+
+          <div>
+            <h2 id="editor-title">
+              {editingDocument.name}
+            </h2>
+
+            <p>
+              {editingDocument.type} Document
+            </p>
+          </div>
+        </div>
+
+        <button
+          className="editor-close-button"
+          onClick={handleCloseEditor}
+          title="Close editor"
+          aria-label="Close document editor"
+        >
+          <X size={21} />
+        </button>
+
+      </div>
+
+      {/* EDITOR TOOLBAR */}
+      <div className="editor-toolbar">
+        <span className="editor-status">
+          Document Editor
+        </span>
+
+        <span className="editor-format">
+          {editingDocument.type.toUpperCase()} Format
+        </span>
+      </div>
+
+      
+{/* EDITOR BODY */}
+<div className="editor-body">
+
+  {isEditorLoading ? (
+    <div className="editor-placeholder">
+      <p>Loading document content...</p>
+    </div>
+  ) : editorError ? (
+    <div className="editor-placeholder">
+      <FileText size={42} />
+
+      <h3>Cannot Load Document</h3>
+
+      <p>{editorError}</p>
+    </div>
+  ) : (
+    <div className="editor-text-container">
+
+      <div className="editor-content-label">
+        Document Content
+      </div>
+      <textarea
+          className="editor-textarea"
+          value={editorContent}
+          onChange={(event) => setEditorContent(event.target.value)}
+          placeholder="Start editing your document..."
+          spellCheck={true}
+        />
+
+    <div className="editor-footer">
+     <span>
+    Characters: {editorContent.length}
+  </span>
+
+  <span>
+    Words: {
+      editorContent.trim()
+        ? editorContent.trim().split(/\s+/).length
+        : 0
+    }
+  </span>
+
+  <span>
+    Editing
+  </span>
+</div>
+
+
+    </div>
+  )}
+
+</div>
+
+
+    </div>
+  </div>
+)}
+
 
         {/* HIDDEN FILE INPUT */}
         <input

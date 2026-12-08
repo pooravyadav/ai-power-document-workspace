@@ -1106,3 +1106,241 @@
     font-size: 12px;
   }
 }
+
+/* =================================
+   DOCUMENT EDITOR INTERFACE
+================================= */
+
+.editor-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 20, 35, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+.editor-modal {
+  width: 100%;
+  max-width: 1100px;
+  height: 85vh;
+  max-height: 850px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+}
+
+.editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 18px 22px;
+  border-bottom: 1px solid #e8e8ef;
+}
+
+.editor-document-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: #6957d9;
+}
+
+.editor-document-info h2 {
+  margin: 0;
+  color: #29283b;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.editor-document-info p {
+  margin: 5px 0 0;
+  color: #858397;
+  font-size: 12px;
+}
+
+.editor-close-button {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: #f1f0f6;
+  color: #49475c;
+  cursor: pointer;
+}
+
+.editor-close-button:hover {
+  background: #e5e2f0;
+}
+
+.editor-toolbar {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 22px;
+  background: #faf9fd;
+  border-bottom: 1px solid #e8e8ef;
+}
+
+.editor-status {
+  color: #5545b5;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.editor-format {
+  color: #858397;
+  font-size: 12px;
+}
+
+.editor-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: #f6f6fa;
+}
+
+.editor-placeholder {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  text-align: center;
+  color: #6957d9;
+}
+
+.editor-placeholder h3 {
+  margin: 18px 0 8px;
+  color: #333247;
+  font-size: 20px;
+}
+
+.editor-placeholder p {
+  margin: 0 0 8px;
+  color: #666579;
+  font-size: 14px;
+}
+
+.editor-placeholder span {
+  max-width: 450px;
+  color: #9291a1;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .editor-overlay {
+    padding: 8px;
+  }
+
+  .editor-modal {
+    height: 92vh;
+  }
+
+  .editor-header {
+    padding: 14px;
+  }
+
+  .editor-toolbar {
+    padding: 0 14px;
+  }
+}
+
+/* =================================
+   DOCUMENT EDITOR CONTENT
+================================= */
+
+.editor-text-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 400px;
+  padding: 20px;
+  box-sizing: border-box;
+  background: #ffffff;
+}
+
+.editor-content-label {
+  margin-bottom: 12px;
+  color: #6957d9;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.editor-textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 350px;
+  padding: 20px;
+  box-sizing: border-box;
+  resize: none;
+  border: 1px solid #e5e3ed;
+  border-radius: 9px;
+  outline: none;
+  background: #ffffff;
+  color: #333247;
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.editor-textarea:focus {
+  border-color: #a99be8;
+}
+
+.editor-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  color: #88869a;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .editor-text-container {
+    padding: 12px;
+  }
+
+  
+.editor-textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 350px;
+  padding: 20px;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid #e5e3ed;
+  border-radius: 9px;
+  outline: none;
+  background: #ffffff;
+  color: #333247;
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.editor-textarea:focus {
+  border-color: #8976e8;
+  box-shadow: 0 0 0 3px rgba(105, 87, 217, 0.1);
+}
+
+}
