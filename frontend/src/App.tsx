@@ -1,4 +1,4 @@
-
+import { Document, Packer, Paragraph, TextRun } from "docx";
 import {
   useEffect,
   useMemo,
@@ -41,6 +41,7 @@ import {
   getAllDocuments,
   deleteDocument,
   updateDocument,
+  saveEditedContent,
 } from "./utils/fileStorage";
 import type { StoredDocument } from "./utils/fileStorage";
 
@@ -76,6 +77,8 @@ function App() {
   const [editorContent, setEditorContent] = useState("");
   const [isEditorLoading, setIsEditorLoading] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
+  const [isSavingEditor, setIsSavingEditor] = useState(false);
+  const [editorSaveMessage, setEditorSaveMessage] = useState("");
   // DOCX and TXT reader states
  const [readerText, setReaderText] = useState("");
  const [readerError, setReaderError] = useState<string | null>(null);
@@ -266,22 +269,21 @@ useEffect(() => {
 
       let extractedText = "";
 
-      // Read TXT file
-      if (fileType === "TXT") {
-        extractedText = await documentToEdit.file.text();
-      }
+      // Load previously saved edited content first
+if (documentToEdit.editedContent !== undefined) {
+  extractedText = documentToEdit.editedContent;
+} else if (fileType === "TXT") {
+  extractedText = await documentToEdit.file.text();
+} else if (fileType === "DOCX") {
+  const arrayBuffer =
+    await documentToEdit.file.arrayBuffer();
 
-      // Extract DOCX text using Mammoth
-      if (fileType === "DOCX") {
-        const arrayBuffer =
-          await documentToEdit.file.arrayBuffer();
+  const result = await mammoth.extractRawText({
+    arrayBuffer,
+  });
 
-        const result = await mammoth.extractRawText({
-          arrayBuffer,
-        });
-
-        extractedText = result.value;
-      }
+  extractedText = result.value;
+}
 
       if (isActive) {
         setEditorContent(extractedText);
@@ -413,7 +415,90 @@ function handleEditDocument(doc: StoredDocument) {
 function handleCloseEditor() {
   setEditingDocument(null);
 }
+async function handleSaveEditedContent() {
+  if (!editingDocument) return;
 
+  try {
+    setIsSavingEditor(true);
+    setEditorSaveMessage("");
+
+    const updatedDocument = await saveEditedContent(
+      editingDocument.id,
+      editorContent
+    );
+
+    setDocuments((previousDocuments) =>
+      previousDocuments.map((doc) =>
+        doc.id === updatedDocument.id ? updatedDocument : doc
+      )
+    );
+
+    setEditingDocument(updatedDocument);
+    setEditorSaveMessage("Changes saved successfully!");
+  } catch (error) {
+    console.error("Could not save edited document:", error);
+    setEditorSaveMessage("Failed to save changes. Please try again.");
+  } finally {
+    setIsSavingEditor(false);
+  }
+}
+async function handleDownloadEditedDocument() {
+  if (!editingDocument) return;
+
+  try {
+    const fileType = editingDocument.type
+      .toUpperCase()
+      .replace(".", "");
+
+    let blob: Blob;
+
+    if (fileType === "TXT") {
+      blob = new Blob([editorContent], {
+        type: "text/plain;charset=utf-8",
+      });
+    } else if (fileType === "DOCX") {
+      const paragraphs = editorContent.split(/\r?\n/).map(
+        (line) =>
+          new Paragraph({
+            children: [new TextRun(line)],
+          })
+      );
+
+      const wordDocument = new Document({
+        sections: [
+          {
+            properties: {},
+            children: paragraphs,
+          },
+        ],
+      });
+
+      blob = await Packer.toBlob(wordDocument);
+    } else {
+      setEditorSaveMessage(
+        "Download is supported only for TXT and DOCX."
+      );
+      return;
+    }
+
+    const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = downloadUrl;
+    link.download = `edited-${editingDocument.name.replace(/\.[^/.]+$/, "")}.${fileType.toLowerCase()}`;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(downloadUrl);
+
+    setEditorSaveMessage("Edited document downloaded successfully!");
+  } catch (error) {
+    console.error("Edited document download failed:", error);
+    setEditorSaveMessage("Could not download the edited document.");
+  }
+}
 // Download the original document
 function handleDownloadDocument(doc: StoredDocument) {
   try {
@@ -1210,15 +1295,30 @@ async function handleFavorite(
       </div>
 
       {/* EDITOR TOOLBAR */}
-      <div className="editor-toolbar">
-        <span className="editor-status">
-          Document Editor
-        </span>
+<div className="editor-toolbar">
+  <span className="editor-status">Document Editor</span>
 
-        <span className="editor-format">
-          {editingDocument.type.toUpperCase()} Format
-        </span>
-      </div>
+  <div className="editor-toolbar-actions">
+    <span className="editor-format">
+      {editingDocument.type.toUpperCase()} Format
+    </span>
+
+    <button
+      className="editor-save-button"
+      onClick={handleSaveEditedContent}
+      disabled={isSavingEditor || isEditorLoading || !!editorError}
+    >
+      {isSavingEditor ? "Saving..." : "Save Changes"}
+    </button>
+    <button
+  className="editor-download-button"
+  onClick={handleDownloadEditedDocument}
+  disabled={isEditorLoading || !!editorError}
+>
+  Download Edited
+</button>
+  </div>
+</div>
 
       
 {/* EDITOR BODY */}
@@ -1251,6 +1351,9 @@ async function handleFavorite(
         />
 
     <div className="editor-footer">
+      <span className="editor-save-message">
+  {editorSaveMessage}
+</span>
      <span>
     Characters: {editorContent.length}
   </span>

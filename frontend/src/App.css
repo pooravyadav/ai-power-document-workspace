@@ -1344,3 +1344,57 @@
 }
 
 }
+/* Editor toolbar actions */
+.editor-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.editor-save-button {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #6754d9;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.editor-save-button:hover:not(:disabled) {
+  background: #5542c5;
+}
+
+.editor-save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.editor-save-message {
+  color: #23875b;
+  font-weight: 600;
+  font-size: 12px;
+}
+.editor-download-button {
+  padding: 9px 16px;
+  border: 1px solid #6754d9;
+  border-radius: 8px;
+  background: transparent;
+  color: #6754d9;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.editor-download-button:hover:not(:disabled) {
+  background: #6754d9;
+  color: white;
+}
+
+.editor-download-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
