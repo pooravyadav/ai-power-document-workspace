@@ -6,6 +6,9 @@ import {
   useState,
 } from "react";
 import mammoth from "mammoth";
+import * as pdfjsLib from "pdfjs-dist";
+import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 import type { FormEvent } from "react";
 
@@ -250,14 +253,18 @@ useEffect(() => {
     .toUpperCase()
     .replace(".", "");
 
-  if (fileType !== "DOCX" && fileType !== "TXT") {
-    setEditorContent("");
-    setEditorError(
-      "Editing is currently supported only for DOCX and TXT documents."
-    );
-    setIsEditorLoading(false);
-    return;
-  }
+  if (
+  fileType !== "DOCX" &&
+  fileType !== "TXT" &&
+  fileType !== "PDF"
+) {
+  setEditorContent("");
+  setEditorError(
+    "Editing is currently supported only for PDF, DOCX and TXT documents."
+  );
+  setIsEditorLoading(false);
+  return;
+}
 
   let isActive = true;
 
@@ -270,11 +277,12 @@ useEffect(() => {
       let extractedText = "";
 
       // Load previously saved edited content first
-if (documentToEdit.editedContent !== undefined) {
-  extractedText = documentToEdit.editedContent;
-} else if (fileType === "TXT") {
+
+if (fileType === "TXT") {
   extractedText = await documentToEdit.file.text();
-} else if (fileType === "DOCX") {
+}
+
+else if (fileType === "DOCX") {
   const arrayBuffer =
     await documentToEdit.file.arrayBuffer();
 
@@ -284,6 +292,32 @@ if (documentToEdit.editedContent !== undefined) {
 
   extractedText = result.value;
 }
+
+else if (fileType === "PDF") {
+  const arrayBuffer =
+    await documentToEdit.file.arrayBuffer();
+
+  const pdf = await pdfjsLib.getDocument({
+    data: new Uint8Array(arrayBuffer),
+  }).promise;
+
+  const extractedPages: string[] = [];
+
+  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+    const page = await pdf.getPage(pageNumber);
+
+    const textContent = await page.getTextContent();
+
+    const pageText = textContent.items
+      .map((item) => ("str" in item ? item.str : ""))
+      .join(" ");
+
+    extractedPages.push(pageText);
+  }
+
+  extractedText = extractedPages.join("\n\n");
+}
+
 
       if (isActive) {
         setEditorContent(extractedText);
