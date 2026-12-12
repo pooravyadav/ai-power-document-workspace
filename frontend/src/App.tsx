@@ -80,6 +80,7 @@ function App() {
   const [editorContent, setEditorContent] = useState("");
   const [isEditorLoading, setIsEditorLoading] = useState(false);
   const [editorError, setEditorError] = useState<string | null>(null);
+  const [pdfPageCount, setPdfPageCount] = useState(0);
   const [isSavingEditor, setIsSavingEditor] = useState(false);
   const [editorSaveMessage, setEditorSaveMessage] = useState("");
   // DOCX and TXT reader states
@@ -300,6 +301,7 @@ else if (fileType === "PDF") {
   const pdf = await pdfjsLib.getDocument({
     data: new Uint8Array(arrayBuffer),
   }).promise;
+  setPdfPageCount(pdf.numPages);
 
   const extractedPages: string[] = [];
 
@@ -450,7 +452,10 @@ function handleCloseEditor() {
   setEditingDocument(null);
 }
 async function handleSaveEditedContent() {
-  if (!editingDocument) return;
+  if (!editingDocument) {
+  setPdfPageCount(0);
+  return;
+  }
 
   try {
     setIsSavingEditor(true);
@@ -1355,6 +1360,7 @@ async function handleFavorite(
 </div>
 
       
+
 {/* EDITOR BODY */}
 <div className="editor-body">
 
@@ -1365,51 +1371,174 @@ async function handleFavorite(
   ) : editorError ? (
     <div className="editor-placeholder">
       <FileText size={42} />
-
       <h3>Cannot Load Document</h3>
-
       <p>{editorError}</p>
     </div>
+  ) : editingDocument.type.toUpperCase() === "PDF" ? (
+
+    /* PDF EDITING WORKSPACE */
+    <div className="pdf-workspace">
+
+      {/* LEFT SIDEBAR */}
+      <aside className="pdf-sidebar">
+
+        <div className="pdf-sidebar-heading">
+          <span>PAGE THUMBNAILS</span>
+          <span>{pdfPageCount} Pages</span>
+        </div>
+
+        <div className="pdf-thumbnail-list">
+
+          {Array.from(
+            { length: Math.min(pdfPageCount, 10) },
+            (_, index) => index + 1
+          ).map((pageNumber) => (
+
+            <div
+              className="pdf-thumbnail-item"
+              key={pageNumber}
+            >
+              <div className="pdf-thumbnail-paper">
+                <div className="pdf-mini-title"></div>
+                <div className="pdf-mini-line"></div>
+                <div className="pdf-mini-line"></div>
+                <div className="pdf-mini-line short"></div>
+                <div className="pdf-mini-gap"></div>
+                <div className="pdf-mini-line"></div>
+                <div className="pdf-mini-line"></div>
+                <div className="pdf-mini-line short"></div>
+              </div>
+
+              <span>Page {pageNumber}</span>
+            </div>
+
+          ))}
+
+          {pdfPageCount > 10 && (
+            <div className="pdf-more-pages">
+              + {pdfPageCount - 10} more pages
+            </div>
+          )}
+
+        </div>
+      </aside>
+
+      {/* MAIN PDF CANVAS */}
+      <main className="pdf-canvas-area">
+
+        <div className="pdf-canvas-toolbar">
+          <div>
+            <span className="pdf-canvas-title">
+              Editing PDF Content
+            </span>
+
+            <span className="pdf-canvas-subtitle">
+              Changes will be included in your regenerated PDF.
+            </span>
+          </div>
+
+          <span className="pdf-page-indicator">
+            {pdfPageCount} Pages
+          </span>
+        </div>
+
+        <div className="pdf-document-stage">
+
+          <div className="pdf-document-page">
+
+            <div className="pdf-page-header">
+              <span>DOCUMIND DOCUMENT WORKSPACE</span>
+              <span>EDITABLE CONTENT</span>
+            </div>
+
+            <div className="pdf-page-content">
+
+              <textarea
+                className="pdf-page-textarea"
+                value={editorContent}
+                onChange={(event) =>
+                  setEditorContent(event.target.value)
+                }
+                placeholder="Your extracted PDF content will appear here..."
+                spellCheck={true}
+              />
+
+            </div>
+
+            <div className="pdf-page-footer">
+              <span>{editingDocument.name}</span>
+              <span>Original PDF: {pdfPageCount} pages</span>
+            </div>
+
+          </div>
+        </div>
+
+        <div className="pdf-editor-footer">
+
+          <span>Characters: {editorContent.length}</span>
+
+          <span>
+            Words: {
+              editorContent.trim()
+                ? editorContent.trim().split(/\s+/).length
+                : 0
+            }
+          </span>
+
+          <span className="editor-save-message">
+            {editorSaveMessage}
+          </span>
+
+        </div>
+
+      </main>
+    </div>
+
   ) : (
+
+    /* EXISTING DOCX AND TXT EDITOR */
     <div className="editor-text-container">
 
       <div className="editor-content-label">
         Document Content
       </div>
+
       <textarea
-          className="editor-textarea"
-          value={editorContent}
-          onChange={(event) => setEditorContent(event.target.value)}
-          placeholder="Start editing your document..."
-          spellCheck={true}
-        />
+        className="editor-textarea"
+        value={editorContent}
+        onChange={(event) =>
+          setEditorContent(event.target.value)
+        }
+        placeholder="Start editing your document..."
+        spellCheck={true}
+      />
 
-    <div className="editor-footer">
-      <span className="editor-save-message">
-  {editorSaveMessage}
-</span>
-     <span>
-    Characters: {editorContent.length}
-  </span>
+      <div className="editor-footer">
 
-  <span>
-    Words: {
-      editorContent.trim()
-        ? editorContent.trim().split(/\s+/).length
-        : 0
-    }
-  </span>
+        <span className="editor-save-message">
+          {editorSaveMessage}
+        </span>
 
-  <span>
-    Editing
-  </span>
-</div>
+        <span>
+          Characters: {editorContent.length}
+        </span>
 
+        <span>
+          Words: {
+            editorContent.trim()
+              ? editorContent.trim().split(/\s+/).length
+              : 0
+          }
+        </span>
 
+        <span>Editing</span>
+
+      </div>
     </div>
   )}
 
 </div>
+
 
 
     </div>
