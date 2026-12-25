@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
@@ -17,7 +18,111 @@ export default function PDFEditor({ file }: PDFEditorProps) {
   const [pageCount, setPageCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // PDF text overlay controls
+ const [overlayText, setOverlayText] = useState("");
+ const [overlayPage, setOverlayPage] = useState("1");
+ const [overlayX, setOverlayX] = useState("50");
+ const [overlayY, setOverlayY] = useState("50");
 
+ const [isExporting, setIsExporting] = useState(false);
+ const [exportMessage, setExportMessage] = useState("");
+
+  // Add text to PDF and download edited file
+async function handleExportPDF() {
+  if (!overlayText.trim()) {
+    setExportMessage("Please enter text to add.");
+    return;
+  }
+
+  const pageNumber = Number(overlayPage);
+  const x = Number(overlayX);
+  const y = Number(overlayY);
+
+  if (
+    !Number.isInteger(pageNumber) ||
+    pageNumber < 1 ||
+    pageNumber > pageCount
+  ) {
+    setExportMessage("Please enter a valid page number.");
+    return;
+  }
+
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    x < 0 ||
+    y < 0
+  ) {
+    setExportMessage("Please enter valid X and Y coordinates.");
+    return;
+  }
+
+  setIsExporting(true);
+  setExportMessage("Preparing edited PDF...");
+
+  try {
+    const originalBytes = await file.arrayBuffer();
+
+    const pdfDocument = await PDFDocument.load(originalBytes);
+
+    const pages = pdfDocument.getPages();
+    const selectedPage = pages[pageNumber - 1];
+
+    const pageWidth = selectedPage.getWidth();
+    const pageHeight = selectedPage.getHeight();
+
+    if (x > pageWidth || y > pageHeight) {
+      setExportMessage(
+        `Coordinates exceed page size (${pageWidth.toFixed(0)} × ${pageHeight.toFixed(0)}).`
+      );
+      setIsExporting(false);
+      return;
+    }
+
+    const font = await pdfDocument.embedFont(StandardFonts.Helvetica);
+
+    selectedPage.drawText(overlayText, {
+      x,
+      y,
+      size: 14,
+      font,
+      color: rgb(0, 0, 0),
+    });
+
+    const editedPdfBytes = await pdfDocument.save();
+
+// Convert PDF bytes to a standard ArrayBuffer
+const pdfArrayBuffer = new ArrayBuffer(
+  editedPdfBytes.byteLength
+);
+
+new Uint8Array(pdfArrayBuffer).set(editedPdfBytes);
+
+// Create the PDF Blob
+const blob = new Blob([pdfArrayBuffer], {
+  type: "application/pdf",
+});
+
+    const downloadUrl = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = `edited-${file.name}`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    URL.revokeObjectURL(downloadUrl);
+
+    setExportMessage("Edited PDF downloaded successfully.");
+  } catch (err) {
+    console.error("PDF export failed:", err);
+    setExportMessage("Could not export the PDF.");
+  } finally {
+    setIsExporting(false);
+  }
+}
   useEffect(() => {
     let cancelled = false;
 
@@ -171,4 +276,75 @@ export default function PDFEditor({ file }: PDFEditorProps) {
 
     </div>
   );
+  {/* PDF TEXT OVERLAY TOOLBAR */}
+<div className="pdf-overlay-toolbar">
+
+  <div className="pdf-overlay-heading">
+    <strong>Add Text to PDF</strong>
+    <span>Add new text to a selected page.</span>
+  </div>
+
+  <div className="pdf-overlay-controls">
+
+    <input
+      type="text"
+      value={overlayText}
+      onChange={(event) => setOverlayText(event.target.value)}
+      placeholder="Enter text to add..."
+      className="pdf-overlay-input"
+    />
+
+    <input
+      type="number"
+      value={overlayPage}
+      onChange={(event) => setOverlayPage(event.target.value)}
+      min="1"
+      max={pageCount}
+      placeholder="Page"
+      title="Page number"
+      className="pdf-overlay-small-input"
+    />
+
+    <input
+      type="number"
+      value={overlayX}
+      onChange={(event) => setOverlayX(event.target.value)}
+      min="0"
+      placeholder="X"
+      title="X coordinate"
+      className="pdf-overlay-small-input"
+    />
+
+    <input
+      type="number"
+      value={overlayY}
+      onChange={(event) => setOverlayY(event.target.value)}
+      min="0"
+      placeholder="Y"
+      title="Y coordinate"
+      className="pdf-overlay-small-input"
+    />
+
+    <button
+      type="button"
+      className="pdf-overlay-export-button"
+      onClick={handleExportPDF}
+      disabled={isExporting || pageCount === 0}
+    >
+      {isExporting ? "Exporting..." : "Download Edited PDF"}
+    </button>
+
+  </div>
+
+  <div className="pdf-overlay-help">
+    X and Y use PDF points. The origin (0, 0) is the bottom-left corner.
+  </div>
+
+  {exportMessage && (
+    <div className="pdf-overlay-message">
+      {exportMessage}
+    </div>
+  )}
+
+</div>
 }

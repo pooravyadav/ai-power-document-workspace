@@ -127,3 +127,106 @@
     padding: 5px;
   }
 }
+/* PDF TEXT OVERLAY TOOLBAR */
+
+.pdf-overlay-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e5ed;
+}
+
+.pdf-overlay-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pdf-overlay-heading strong {
+  color: #343248;
+  font-size: 14px;
+}
+
+.pdf-overlay-heading span {
+  color: #858397;
+  font-size: 12px;
+}
+
+.pdf-overlay-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pdf-overlay-input {
+  flex: 1;
+  min-width: 180px;
+  padding: 10px 12px;
+  border: 1px solid #dcdbe7;
+  border-radius: 7px;
+  outline: none;
+  font-size: 13px;
+}
+
+.pdf-overlay-input:focus,
+.pdf-overlay-small-input:focus {
+  border-color: #6553c7;
+  box-shadow: 0 0 0 2px rgba(101, 83, 199, 0.1);
+}
+
+.pdf-overlay-small-input {
+  width: 70px;
+  padding: 10px;
+  border: 1px solid #dcdbe7;
+  border-radius: 7px;
+  outline: none;
+  font-size: 13px;
+}
+
+.pdf-overlay-export-button {
+  padding: 10px 15px;
+  border: none;
+  border-radius: 7px;
+  background: #6553c7;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pdf-overlay-export-button:hover {
+  background: #5140ad;
+}
+
+.pdf-overlay-export-button:disabled {
+  background: #aaa3d7;
+  cursor: not-allowed;
+}
+
+.pdf-overlay-help {
+  color: #858397;
+  font-size: 11px;
+}
+
+.pdf-overlay-message {
+  color: #6553c7;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+@media (max-width: 600px) {
+  .pdf-overlay-toolbar {
+    padding: 12px;
+  }
+
+  .pdf-overlay-input {
+    min-width: 100%;
+  }
+
+  .pdf-overlay-controls {
+    align-items: stretch;
+  }
+}
