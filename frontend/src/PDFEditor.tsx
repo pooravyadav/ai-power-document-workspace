@@ -13,7 +13,9 @@ interface PDFEditorProps {
 }
 
 export default function PDFEditor({ file }: PDFEditorProps) {
+  
   const pagesContainerRef = useRef<HTMLDivElement>(null);
+  const pageWrappersRef = useRef<HTMLDivElement[]>([]);
 
   const [pageCount, setPageCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -23,9 +25,22 @@ export default function PDFEditor({ file }: PDFEditorProps) {
  const [overlayPage, setOverlayPage] = useState("1");
  const [overlayX, setOverlayX] = useState("50");
  const [overlayY, setOverlayY] = useState("50");
+ // Keep the latest overlay values available during dragging
+const overlayTextRef = useRef(overlayText);
+const overlayPageRef = useRef(overlayPage);
+const overlayXRef = useRef(overlayX);
+const overlayYRef = useRef(overlayY);
 
  const [isExporting, setIsExporting] = useState(false);
  const [exportMessage, setExportMessage] = useState("");
+
+ // Synchronize overlay values with refs
+useEffect(() => {
+  overlayTextRef.current = overlayText;
+  overlayPageRef.current = overlayPage;
+  overlayXRef.current = overlayX;
+  overlayYRef.current = overlayY;
+}, [overlayText, overlayPage, overlayX, overlayY]);
 
   // Add text to PDF and download edited file
 async function handleExportPDF() {
@@ -236,6 +251,152 @@ const blob = new Blob([pdfArrayBuffer], {
 }
     };
   }, [file]);
+  // Update live PDF text overlay
+useEffect(() => {
+  const pageNumber = Number(overlayPage);
+
+  if (
+    !Number.isInteger(pageNumber) ||
+    pageNumber < 1 ||
+    pageNumber > pageCount
+  ) {
+    return;
+  }
+
+  const pageWrapper = pageWrappersRef.current[pageNumber - 1];
+
+  if (!pageWrapper) {
+    return;
+  }
+
+  const overlay = pageWrapper.querySelector(
+    ".pdf-live-text-overlay"
+  ) as HTMLDivElement | null;
+
+  const canvas = pageWrapper.querySelector("canvas");
+
+  if (!overlay || !canvas) {
+    return;
+  }
+
+  const scale = 1.25;
+
+  const x = Number(overlayX);
+  const y = Number(overlayY);
+
+  overlay.textContent = overlayText;
+
+  overlay.style.left = `${12 + x * scale}px`;
+  overlay.style.top = `${12 + (canvas.height / scale - y) * scale}px`;
+
+}, [overlayText, overlayPage, overlayX, overlayY, pageCount]);
+// Drag PDF text overlay with the mouse
+useEffect(() => {
+  const pageNumber = Number(overlayPage);
+
+  if (
+    !Number.isInteger(pageNumber) ||
+    pageNumber < 1 ||
+    pageNumber > pageCount
+  ) {
+    return;
+  }
+
+  const pageWrapper = pageWrappersRef.current[pageNumber - 1];
+
+  if (!pageWrapper) {
+    return;
+  }
+
+  const overlay = pageWrapper.querySelector(
+    ".pdf-live-text-overlay"
+  ) as HTMLDivElement | null;
+
+  const canvas = pageWrapper.querySelector("canvas");
+
+  if (!overlay || !canvas) {
+    return;
+  }
+
+  let startX = 0;
+  let startY = 0;
+  let initialPdfX = 0;
+  let initialPdfY = 0;
+
+  function handlePointerDown(event: PointerEvent) {
+    if (!overlayTextRef.current.trim()) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const canvasRect = canvas!.getBoundingClientRect();
+
+    const scaleX = canvasRect.width / canvas!.width;
+    const scaleY = canvasRect.height / canvas!.height;
+
+    if (scaleX === 0 || scaleY === 0) {
+      return;
+    }
+
+    startX = event.clientX;
+    startY = event.clientY;
+
+    initialPdfX = Number(overlayXRef.current);
+    initialPdfY = Number(overlayYRef.current);
+
+    overlay!.setPointerCapture(event.pointerId);
+
+    overlay!.style.cursor = "grabbing";
+  }
+
+  function handlePointerMove(event: PointerEvent) {
+    if (!overlay!.hasPointerCapture(event.pointerId)) {
+      return;
+    }
+
+    const canvasRect = canvas!.getBoundingClientRect();
+
+    const scaleX = canvasRect.width / canvas!.width;
+    const scaleY = canvasRect.height / canvas!.height;
+
+    const deltaX = (event.clientX - startX) / scaleX;
+    const deltaY = (event.clientY - startY) / scaleY;
+
+    const newX = Math.max(0, initialPdfX + deltaX);
+
+    const newY = Math.max(
+      0,
+      initialPdfY - deltaY
+    );
+
+    overlayXRef.current = String(newX);
+    overlayYRef.current = String(newY);
+
+    setOverlayX(String(newX));
+    setOverlayY(String(newY));
+  }
+
+  function handlePointerUp(event: PointerEvent) {
+    if (overlay!.hasPointerCapture(event.pointerId)) {
+      overlay!.releasePointerCapture(event.pointerId);
+    }
+
+    overlay!.style.cursor = "grab";
+  }
+
+  overlay.addEventListener("pointerdown", handlePointerDown);
+  overlay.addEventListener("pointermove", handlePointerMove);
+  overlay.addEventListener("pointerup", handlePointerUp);
+  overlay.addEventListener("pointercancel", handlePointerUp);
+
+  return () => {
+    overlay.removeEventListener("pointerdown", handlePointerDown);
+    overlay.removeEventListener("pointermove", handlePointerMove);
+    overlay.removeEventListener("pointerup", handlePointerUp);
+    overlay.removeEventListener("pointercancel", handlePointerUp);
+  };
+}, [overlayPage, pageCount]);
 
   return (
     <div className="original-pdf-editor">
