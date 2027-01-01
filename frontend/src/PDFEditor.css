@@ -267,3 +267,46 @@
   cursor: grabbing;
   border-color: #6553c7;
 }
+/* PDF TEXT COLOR CONTROL */
+.pdf-color-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid #dcdbe7;
+  border-radius: 7px;
+  color: #514f63;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pdf-color-control input[type="color"] {
+  width: 30px;
+  height: 25px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* PDF BOLD CONTROL */
+.pdf-bold-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px;
+  border: 1px solid #dcdbe7;
+  border-radius: 7px;
+  color: #514f63;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pdf-bold-control input {
+  accent-color: #6553c7;
+  cursor: pointer;
+}
+
+.pdf-bold-control span {
+  font-weight: 600;
+}

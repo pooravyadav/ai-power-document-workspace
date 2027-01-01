@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import * as pdfjsLib from "pdfjs-dist";
@@ -25,6 +24,10 @@ export default function PDFEditor({ file }: PDFEditorProps) {
  const [overlayPage, setOverlayPage] = useState("1");
  const [overlayX, setOverlayX] = useState("50");
  const [overlayY, setOverlayY] = useState("50");
+ // PDF text formatting controls
+const [overlayFontSize, setOverlayFontSize] = useState("14");
+const [overlayColor, setOverlayColor] = useState("#000000");
+const [overlayBold, setOverlayBold] = useState(false);
  // Keep the latest overlay values available during dragging
 const overlayTextRef = useRef(overlayText);
 const overlayPageRef = useRef(overlayPage);
@@ -94,15 +97,40 @@ async function handleExportPDF() {
       return;
     }
 
-    const font = await pdfDocument.embedFont(StandardFonts.Helvetica);
+    // Validate font size
+const fontSize = Number(overlayFontSize);
 
-    selectedPage.drawText(overlayText, {
-      x,
-      y,
-      size: 14,
-      font,
-      color: rgb(0, 0, 0),
-    });
+if (
+  !Number.isFinite(fontSize) ||
+  fontSize < 6 ||
+  fontSize > 72
+) {
+  setExportMessage("Font size must be between 6 and 72.");
+  return;
+}
+
+// Convert HEX color to RGB
+const hex = overlayColor.replace("#", "");
+
+const red = parseInt(hex.substring(0, 2), 16) / 255;
+const green = parseInt(hex.substring(2, 4), 16) / 255;
+const blue = parseInt(hex.substring(4, 6), 16) / 255;
+
+// Select font
+const font = await pdfDocument.embedFont(
+  overlayBold
+    ? StandardFonts.HelveticaBold
+    : StandardFonts.Helvetica
+);
+
+// Add formatted text
+selectedPage.drawText(overlayText, {
+  x,
+  y,
+  size: fontSize,
+  font,
+  color: rgb(red, green, blue),
+});
 
     const editedPdfBytes = await pdfDocument.save();
 
@@ -186,6 +214,7 @@ const blob = new Blob([pdfArrayBuffer], {
 
           const pageWrapper = document.createElement("div");
           pageWrapper.className = "pdf-rendered-page";
+          pageWrappersRef.current[pageNumber - 1] = pageWrapper;
 
           const canvas = document.createElement("canvas");
           const context = canvas.getContext("2d");
@@ -201,6 +230,11 @@ const blob = new Blob([pdfArrayBuffer], {
           canvas.style.height = `${viewport.height}px`;
 
           pageWrapper.appendChild(canvas);
+          const textOverlay = document.createElement("div");
+
+          textOverlay.className = "pdf-live-text-overlay";
+
+          pageWrapper.appendChild(textOverlay);
 
           const pageLabel = document.createElement("div");
           pageLabel.className = "pdf-rendered-page-label";
@@ -288,8 +322,22 @@ useEffect(() => {
 
   overlay.style.left = `${12 + x * scale}px`;
   overlay.style.top = `${12 + (canvas.height / scale - y) * scale}px`;
+  // Apply live text formatting
+  overlay.style.fontSize = `${Number(overlayFontSize) * scale}px`;
+  overlay.style.color = overlayColor;
+  overlay.style.fontWeight = overlayBold ? "bold" : "normal";
 
-}, [overlayText, overlayPage, overlayX, overlayY, pageCount]);
+}, [
+  overlayText,
+  overlayPage,
+  overlayX,
+  overlayY,
+  overlayFontSize,
+  overlayColor,
+  overlayBold,
+  pageCount,
+  isLoading
+]);
 // Drag PDF text overlay with the mouse
 useEffect(() => {
   const pageNumber = Number(overlayPage);
@@ -396,116 +444,155 @@ useEffect(() => {
     overlay.removeEventListener("pointerup", handlePointerUp);
     overlay.removeEventListener("pointercancel", handlePointerUp);
   };
-}, [overlayPage, pageCount]);
+}, [overlayPage, pageCount, isLoading]);
 
   return (
-    <div className="original-pdf-editor">
+  <div className="original-pdf-editor">
 
-      <div className="original-pdf-toolbar">
-        <div className="original-pdf-file-info">
-          <span className="original-pdf-icon">PDF</span>
+    {/* ORIGINAL PDF TOOLBAR */}
+    <div className="original-pdf-toolbar">
+      <div className="original-pdf-file-info">
+        <span className="original-pdf-icon">PDF</span>
 
-          <div>
-            <h3>{file.name}</h3>
-            <p>Original PDF Preview</p>
-          </div>
-        </div>
-
-        <div className="original-pdf-page-count">
-          {pageCount > 0
-            ? `${pageCount} Pages`
-            : "Loading pages..."}
+        <div>
+          <h3>{file.name}</h3>
+          <p>Original PDF Preview</p>
         </div>
       </div>
 
-      {isLoading && (
-        <div className="original-pdf-message">
-          Rendering original PDF pages...
+      <div className="original-pdf-page-count">
+        {pageCount > 0
+          ? `${pageCount} Pages`
+          : "Loading pages..."}
+      </div>
+    </div>
+
+    {/* PDF TEXT OVERLAY TOOLBAR */}
+    <div className="pdf-overlay-toolbar">
+
+      <div className="pdf-overlay-heading">
+        <strong>Add Text to PDF</strong>
+        <span>Add new text to a selected page.</span>
+      </div>
+
+      <div className="pdf-overlay-controls">
+
+        <input
+          type="text"
+          value={overlayText}
+          onChange={(event) => setOverlayText(event.target.value)}
+          placeholder="Enter text to add..."
+          className="pdf-overlay-input"
+        />
+
+        <input
+          type="number"
+          value={overlayPage}
+          onChange={(event) => setOverlayPage(event.target.value)}
+          min="1"
+          max={pageCount}
+          placeholder="Page"
+          title="Page number"
+          className="pdf-overlay-small-input"
+        />
+
+        <input
+          type="number"
+          value={overlayX}
+          onChange={(event) => setOverlayX(event.target.value)}
+          min="0"
+          placeholder="X"
+          title="X coordinate"
+          className="pdf-overlay-small-input"
+        />
+
+        <input
+          type="number"
+          value={overlayY}
+          onChange={(event) => setOverlayY(event.target.value)}
+          min="0"
+          placeholder="Y"
+          title="Y coordinate"
+          className="pdf-overlay-small-input"
+        />
+        {/* FONT SIZE */}
+<input
+  type="number"
+  value={overlayFontSize}
+  onChange={(event) => setOverlayFontSize(event.target.value)}
+  min="6"
+  max="72"
+  title="Font size"
+  placeholder="Size"
+  className="pdf-overlay-small-input"
+/>
+
+{/* TEXT COLOR */}
+<label className="pdf-color-control">
+  <span>Color</span>
+
+  <input
+    type="color"
+    value={overlayColor}
+    onChange={(event) => setOverlayColor(event.target.value)}
+    title="Text color"
+  />
+</label>
+
+{/* BOLD TEXT */}
+<label className="pdf-bold-control">
+  <input
+    type="checkbox"
+    checked={overlayBold}
+    onChange={(event) => setOverlayBold(event.target.checked)}
+  />
+
+  <span>Bold</span>
+</label>
+
+        <button
+          type="button"
+          className="pdf-overlay-export-button"
+          onClick={handleExportPDF}
+          disabled={isExporting || pageCount === 0}
+        >
+          {isExporting ? "Exporting..." : "Download Edited PDF"}
+        </button>
+
+      </div>
+
+      <div className="pdf-overlay-help">
+        X and Y use PDF points. The origin (0, 0) is the bottom-left corner.
+      </div>
+
+      {exportMessage && (
+        <div className="pdf-overlay-message">
+          {exportMessage}
         </div>
       )}
 
-      {error && (
-        <div className="original-pdf-error">
-          {error}
-        </div>
-      )}
-
-      <div
-        className="original-pdf-pages-container"
-        ref={pagesContainerRef}
-      />
-
     </div>
-  );
-  {/* PDF TEXT OVERLAY TOOLBAR */}
-<div className="pdf-overlay-toolbar">
 
-  <div className="pdf-overlay-heading">
-    <strong>Add Text to PDF</strong>
-    <span>Add new text to a selected page.</span>
-  </div>
+    {/* LOADING MESSAGE */}
+    {isLoading && (
+      <div className="original-pdf-message">
+        Rendering original PDF pages...
+      </div>
+    )}
 
-  <div className="pdf-overlay-controls">
+    {/* ERROR MESSAGE */}
+    {error && (
+      <div className="original-pdf-error">
+        {error}
+      </div>
+    )}
 
-    <input
-      type="text"
-      value={overlayText}
-      onChange={(event) => setOverlayText(event.target.value)}
-      placeholder="Enter text to add..."
-      className="pdf-overlay-input"
+    {/* PDF PAGES */}
+    <div
+      className="original-pdf-pages-container"
+      ref={pagesContainerRef}
     />
-
-    <input
-      type="number"
-      value={overlayPage}
-      onChange={(event) => setOverlayPage(event.target.value)}
-      min="1"
-      max={pageCount}
-      placeholder="Page"
-      title="Page number"
-      className="pdf-overlay-small-input"
-    />
-
-    <input
-      type="number"
-      value={overlayX}
-      onChange={(event) => setOverlayX(event.target.value)}
-      min="0"
-      placeholder="X"
-      title="X coordinate"
-      className="pdf-overlay-small-input"
-    />
-
-    <input
-      type="number"
-      value={overlayY}
-      onChange={(event) => setOverlayY(event.target.value)}
-      min="0"
-      placeholder="Y"
-      title="Y coordinate"
-      className="pdf-overlay-small-input"
-    />
-
-    <button
-      type="button"
-      className="pdf-overlay-export-button"
-      onClick={handleExportPDF}
-      disabled={isExporting || pageCount === 0}
-    >
-      {isExporting ? "Exporting..." : "Download Edited PDF"}
-    </button>
 
   </div>
-
-  <div className="pdf-overlay-help">
-    X and Y use PDF points. The origin (0, 0) is the bottom-left corner.
-  </div>
-
-  {exportMessage && (
-    <div className="pdf-overlay-message">
-      {exportMessage}
-    </div>
-  )}
-
-</div>
+);
 }
