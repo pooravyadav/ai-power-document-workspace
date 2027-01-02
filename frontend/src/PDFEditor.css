@@ -310,3 +310,24 @@
 .pdf-bold-control span {
   font-weight: 600;
 }
+/* PDF TEXT ALIGNMENT CONTROL */
+.pdf-alignment-control {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border: 1px solid #dcdbe7;
+  border-radius: 7px;
+  color: #514f63;
+  font-size: 12px;
+}
+
+.pdf-alignment-control select {
+  padding: 5px 7px;
+  border: 1px solid #dcdbe7;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #514f63;
+  cursor: pointer;
+  outline: none;
+}

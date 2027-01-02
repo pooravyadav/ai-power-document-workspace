@@ -28,6 +28,10 @@ export default function PDFEditor({ file }: PDFEditorProps) {
 const [overlayFontSize, setOverlayFontSize] = useState("14");
 const [overlayColor, setOverlayColor] = useState("#000000");
 const [overlayBold, setOverlayBold] = useState(false);
+// PDF text alignment
+const [overlayAlignment, setOverlayAlignment] = useState<
+  "left" | "center" | "right"
+>("left");
  // Keep the latest overlay values available during dragging
 const overlayTextRef = useRef(overlayText);
 const overlayPageRef = useRef(overlayPage);
@@ -123,9 +127,24 @@ const font = await pdfDocument.embedFont(
     : StandardFonts.Helvetica
 );
 
-// Add formatted text
+// Calculate text width for alignment
+const textWidth = font.widthOfTextAtSize(
+  overlayText,
+  fontSize
+);
+
+// Calculate final X position
+let alignedX = x;
+
+if (overlayAlignment === "center") {
+  alignedX = x - textWidth / 2;
+} else if (overlayAlignment === "right") {
+  alignedX = x - textWidth;
+}
+
+// Add aligned text to PDF
 selectedPage.drawText(overlayText, {
-  x,
+  x: alignedX,
   y,
   size: fontSize,
   font,
@@ -326,6 +345,14 @@ useEffect(() => {
   overlay.style.fontSize = `${Number(overlayFontSize) * scale}px`;
   overlay.style.color = overlayColor;
   overlay.style.fontWeight = overlayBold ? "bold" : "normal";
+  // Apply text alignment
+if (overlayAlignment === "center") {
+  overlay.style.transform = "translateX(-50%)";
+} else if (overlayAlignment === "right") {
+  overlay.style.transform = "translateX(-100%)";
+} else {
+  overlay.style.transform = "translateX(0)";
+}
 
 }, [
   overlayText,
@@ -549,6 +576,26 @@ useEffect(() => {
 
   <span>Bold</span>
 </label>
+{/* TEXT ALIGNMENT */}
+<div className="pdf-alignment-control">
+
+  <span>Align</span>
+
+  <select
+    value={overlayAlignment}
+    onChange={(event) =>
+      setOverlayAlignment(
+        event.target.value as "left" | "center" | "right"
+      )
+    }
+    title="Text alignment"
+  >
+    <option value="left">Left</option>
+    <option value="center">Center</option>
+    <option value="right">Right</option>
+  </select>
+
+</div>
 
         <button
           type="button"
